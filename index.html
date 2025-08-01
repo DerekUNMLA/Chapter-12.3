@@ -1,0 +1,348 @@
+<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://unpkg.com https://d3js.org https://threejs.org https://cdn.plot.ly https://stackpath.bootstrapcdn.com https://maps.googleapis.com https://cdn.tailwindcss.com https://ajax.googleapis.com https://kit.fontawesome.com https://cdn.datatables.net https://maxcdn.bootstrapcdn.com https://code.highcharts.com https://tako-static-assets-production.s3.amazonaws.com https://www.youtube.com https://fonts.googleapis.com https://fonts.gstatic.com https://pfst.cf2.poecdn.net https://puc.poecdn.net https://i.imgur.com https://wikimedia.org https://*.icons8.com https://*.giphy.com https://picsum.photos https://images.unsplash.com; frame-src 'self' https://www.youtube.com https://trytako.com; child-src 'self'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests; block-all-mixed-content;">
+  <meta charset="UTF-8">
+  <title>Bottleneck &amp; Founder Effect Simulation</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #f0fdf4;
+      margin: 0;
+      padding: 20px;
+      color: #1e293b;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.5rem;
+      color: #16a34a;
+      margin-bottom: 0.5rem;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      border: 2px solid #bbf7d0;
+    }
+
+    .instructions {
+      font-size: 0.95rem;
+      color: #475569;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    .pop-label {
+      font-weight: bold;
+      margin-top: 1rem;
+    }
+
+    .population {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 80px;
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #d1fae5;
+      margin-bottom: 1rem;
+    }
+
+    .dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid #cbd5e1;
+    }
+
+    .trait-legend {
+      margin: 15px 0;
+      font-size: 0.9rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .trait {
+      display: flex;
+      align-items: center;
+      background: #f1f5f9;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .color-box {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      margin-right: 6px;
+      border: 1px solid #94a3b8;
+    }
+
+    .button {
+      display: block;
+      margin: 10px auto;
+      background: #16a34a;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      font-size: 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .button:hover {
+      background: #15803d;
+    }
+
+    textarea {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px;
+      font-size: 1rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+
+    .obs-entry {
+      background: #f1f5f9;
+      padding: 10px;
+      border-radius: 6px;
+      margin: 10px 0;
+      border-left: 4px solid #16a34a;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .center {
+      text-align: center;
+      margin-top: 1rem;
+      font-weight: bold;
+    }
+
+    .success-msg {
+      text-align: center;
+      color: green;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🔹 Bottleneck &amp; Founder Effect Simulation</h1>
+
+  <div class="container">
+    <div class="instructions">
+      You'll explore how random events can affect genetic diversity in a population. After each major change, you'll observe what traits remain and record your observations. At the end, you'll reflect on how chance can influence evolution.
+    </div>
+
+    <div class="trait-legend" id="legend"></div>
+
+    <div id="simArea">
+      <div class="pop-label">🌱 Original Population (60)</div>
+      <div class="population" id="originalPop"></div>
+
+      <button class="button" onclick="startSimulation()">💥 Run Simulation</button>
+    </div>
+
+    <div id="nextStepBtnContainer" class="hidden">
+      <button class="button" id="nextStepBtn" onclick="runSimulation()">👉 Trigger Next Disaster</button>
+    </div>
+
+    <div id="bottleneck1Area" class="hidden">
+      <div class="pop-label">🔥 Bottleneck 1</div>
+      <div class="population" id="bottle1"></div>
+    </div>
+
+    <div id="bottleneck2Area" class="hidden">
+      <div class="pop-label">🔥 Bottleneck 2</div>
+      <div class="population" id="bottle2"></div>
+    </div>
+
+    <div id="bottleneck3Area" class="hidden">
+      <div class="pop-label">🔥 Bottleneck 3</div>
+      <div class="population" id="bottle3"></div>
+    </div>
+
+    <div id="observationSection" class="hidden">
+      <label>📝 Observation <span id="obsNum">1</span>:</label>
+      <textarea id="observationInput" placeholder="What traits were lost or survived? Any surprises?"></textarea>
+      <button class="button" onclick="submitObservation()">Submit Observation</button>
+      <div id="obsMsg" style="color: green; margin-top: 5px;"></div>
+    </div>
+
+    <div id="allObservations" class="hidden">
+      <h3>📋 Your Observations</h3>
+      <div id="obsList"></div>
+    </div>
+
+    <div id="reflectionSection" class="hidden">
+      <h3>🧠 Final Reflection</h3>
+      <textarea id="reflectionInput" placeholder="How can chance override natural selection? What did you learn?" rows="4"></textarea>
+      <button class="button" onclick="submitReflection()">Submit Reflection</button>
+      <div id="reflectionMsg" class="success-msg"></div>
+    </div>
+  </div>
+
+  <script>
+    const traits = {
+      "#ef4444": "Fast Growth",
+      "#f97316": "Disease Resistance",
+      "#eab308": "Bright Color",
+      "#22c55e": "Drought Tolerance",
+      "#3b82f6": "Cold Resistance",
+      "#8b5cf6": "Night Vision",
+      "#ec4899": "High Fertility"
+    };
+
+    let simStep = 0;
+    let observations = [];
+    let reflectionSubmitted = false;
+
+    let population1 = [];
+    let population2 = [];
+    let population3 = [];
+    let population4 = [];
+
+    function createLegend() {
+      const legend = document.getElementById("legend");
+      for (const color in traits) {
+        const div = document.createElement("div");
+        div.className = "trait";
+        div.innerHTML = `<span class="color-box" style="background:${color}"></span> ${traits[color]}`;
+        legend.appendChild(div);
+      }
+    }
+
+    function drawPopulation(containerId, data) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = "";
+      data.forEach(color => {
+        const dot = document.createElement("div");
+        dot.className = "dot";
+        dot.style.backgroundColor = color;
+        container.appendChild(dot);
+      });
+    }
+
+    function generateOriginalPopulation() {
+      const traitColors = Object.keys(traits);
+      population1 = [];
+      for (let i = 0; i < 60; i++) {
+        const color = traitColors[Math.floor(Math.random() * traitColors.length)];
+        population1.push(color);
+      }
+      drawPopulation("originalPop", population1);
+    }
+
+    function getRandomSample(source, count) {
+      const sample = [];
+      for (let i = 0; i < count; i++) {
+        const color = source[Math.floor(Math.random() * source.length)];
+        sample.push(color);
+      }
+      return sample;
+    }
+
+    function startSimulation() {
+      document.querySelector("button[onclick='startSimulation()']").classList.add("hidden");
+      runSimulation(); // First event immediately
+    }
+
+    function runSimulation() {
+      simStep++;
+      document.getElementById("obsNum").textContent = simStep;
+      document.getElementById("obsMsg").textContent = "";
+      document.getElementById("observationInput").value = "";
+
+      if (simStep === 1) {
+        population2 = getRandomSample(population1, 10);
+        drawPopulation("bottle1", population2);
+        document.getElementById("bottleneck1Area").classList.remove("hidden");
+      }
+
+      if (simStep === 2) {
+        population3 = getRandomSample(population2, 5);
+        drawPopulation("bottle2", population3);
+        document.getElementById("bottleneck2Area").classList.remove("hidden");
+      }
+
+      if (simStep === 3) {
+        const survivor = getRandomSample(population3, 1)[0];
+        population4 = Array(20).fill(survivor);
+        drawPopulation("bottle3", population4);
+        document.getElementById("bottleneck3Area").classList.remove("hidden");
+        document.getElementById("nextStepBtnContainer").classList.add("hidden");
+      }
+
+      document.getElementById("observationSection").classList.remove("hidden");
+      document.getElementById("nextStepBtnContainer").classList.add("hidden");
+    }
+
+    function submitObservation() {
+      const input = document.getElementById("observationInput").value.trim();
+      const msg = document.getElementById("obsMsg");
+
+      if (input.length < 10) {
+        msg.textContent = "Please write a more detailed observation.";
+        msg.style.color = "red";
+        return;
+      }
+
+      observations.push(input);
+      msg.textContent = "✓ Observation saved.";
+      msg.style.color = "green";
+      document.getElementById("observationSection").classList.add("hidden");
+
+      if (observations.length < 3) {
+        document.getElementById("nextStepBtnContainer").classList.remove("hidden");
+      }
+
+      if (observations.length === 3) {
+        showAllObservations();
+      }
+    }
+
+    function showAllObservations() {
+      const list = document.getElementById("obsList");
+      document.getElementById("allObservations").classList.remove("hidden");
+      document.getElementById("reflectionSection").classList.remove("hidden");
+
+      list.innerHTML = observations.map((obs, i) => `
+        <div class="obs-entry"><strong>Observation ${i + 1}:</strong> ${obs}</div>
+      `).join("");
+    }
+
+    function submitReflection() {
+      if (reflectionSubmitted) return;
+
+      const input = document.getElementById("reflectionInput").value.trim();
+      const msg = document.getElementById("reflectionMsg");
+
+      if (input.length < 10) {
+        msg.textContent = "Please write a more thoughtful reflection.";
+        msg.style.color = "red";
+        return;
+      }
+
+      msg.textContent = "✓ Reflection submitted.";
+      msg.style.color = "green";
+      reflectionSubmitted = true;
+    }
+
+    // Initialize
+    createLegend();
+    generateOriginalPopulation();
+  </script>
+
+
+
+</body></html>
